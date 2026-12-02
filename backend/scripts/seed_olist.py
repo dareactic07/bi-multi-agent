@@ -1,6 +1,7 @@
 import io
 import os
-import urllib.request
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 import pandas as pd
@@ -8,16 +9,23 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
 DATA_DIR = Path("data/raw")
-KAGGLE_URL = "https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce"
+KAGGLE_DATASET = "olistbr/brazilian-ecommerce"
 
 def download_and_extract():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if not (DATA_DIR / "olist_orders_dataset.csv").exists():
         print("⏳ Downloading Olist dataset from Kaggle...")
-        req = urllib.request.Request(KAGGLE_URL, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req) as resp:
-            with zipfile.ZipFile(io.BytesIO(resp.read())) as z:
-                z.extractall(DATA_DIR)
+        try:
+            subprocess.run(
+                [sys.executable, "-m", "kaggle", "datasets", "download", KAGGLE_DATASET,
+                 "--path", str(DATA_DIR), "--unzip"],
+                check=True,
+            )
+        except (subprocess.CalledProcessError, ModuleNotFoundError) as exc:
+            raise RuntimeError(
+                "Kaggle download failed. Configure KAGGLE_API_TOKEN in .env and accept the "
+                "dataset terms in Kaggle, or manually extract the dataset CSVs into data/raw."
+            ) from exc
         print("✅ Download & extraction complete!")
     else:
         print("✅ Raw CSV files already exist in data/raw/")
@@ -35,6 +43,16 @@ def get_engine():
 
 def seed_database(engine):
     print("🚀 Seeding database...")
+
+    with engine.connect() as connection:
+        existing = connection.exec_driver_sql(
+            "SELECT COUNT(*) FROM customers"
+        ).scalar_one()
+    if existing:
+        raise RuntimeError(
+            "The customers table is not empty. Seeding appends rows and is not repeatable; "
+            "use a fresh database or reset the database before seeding again."
+        )
 
     # 1. Customers
     print("Loading customers...")

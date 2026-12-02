@@ -51,13 +51,15 @@ export function useAgentChat() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let receivedFinal = false;
 
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n\n");
+        // SSE servers commonly separate events with CRLF, so accept both CRLF and LF frames.
+        const lines = buffer.split(/\r?\n\r?\n/);
         buffer = lines.pop() || "";
 
         for (const block of lines) {
@@ -120,6 +122,7 @@ export function useAgentChat() {
                 )
               );
             } else if (eventType === "final_result") {
+              receivedFinal = true;
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId
@@ -127,6 +130,8 @@ export function useAgentChat() {
                         ...m,
                         content: data.insights || m.content,
                         chart_spec: data.chart_spec || m.chart_spec,
+                        generated_sql: data.generated_sql || m.generated_sql,
+                        query_result: data.query_result || m.query_result,
                         isError: data.is_terminal_error || false,
                       }
                     : m
@@ -154,6 +159,11 @@ export function useAgentChat() {
             console.error("Error parsing SSE JSON payload:", jsonErr, dataStr);
           }
         }
+      }
+      if (!receivedFinal) {
+        setMessages((prev) => prev.map((m) => m.id === assistantId ? {
+          ...m, content: "The response stream ended before a result was received.", isStreaming: false, isError: true,
+        } : m));
       }
     } catch (err: any) {
       console.error("Fetch streaming error:", err);

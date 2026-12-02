@@ -154,7 +154,7 @@ class LLMFactory:
         """Instantiate the configured LLM provider.
 
         Args:
-            provider: 'gemini', 'ollama', or 'mock'. If None, reads settings.DEFAULT_LLM_PROVIDER.
+            provider: 'gemini', 'ollama', 'llamacpp', or 'mock'. If None, reads settings.DEFAULT_LLM_PROVIDER.
             settings: Optional app settings instance.
 
         Returns:
@@ -202,5 +202,26 @@ class LLMFactory:
                 logger.warning(f"Ollama initialization failed: {exc}. Using fallback model.")
                 return RuleBasedFallbackChatModel()
 
-        # 3. Default to Fallback Model
+        # 3. llama.cpp server exposing its OpenAI-compatible HTTP API
+        if chosen_provider in {"llamacpp", "llama.cpp", "llama_cpp"}:
+            try:
+                from langchain_openai import ChatOpenAI
+
+                logger.info(
+                    "Initializing llama.cpp Chat Model (%s) at %s...",
+                    cfg.LLAMACPP_MODEL,
+                    cfg.LLAMACPP_BASE_URL,
+                )
+                return ChatOpenAI(
+                    model=cfg.LLAMACPP_MODEL,
+                    base_url=cfg.LLAMACPP_BASE_URL,
+                    api_key=cfg.LLAMACPP_API_KEY,
+                    temperature=0.1,
+                    max_tokens=cfg.LLAMACPP_MAX_TOKENS,
+                )
+            except Exception as exc:
+                logger.warning("llama.cpp initialization failed: %s. Using fallback model.", exc)
+                return RuleBasedFallbackChatModel()
+
+        # 4. Default to Fallback Model
         return RuleBasedFallbackChatModel()

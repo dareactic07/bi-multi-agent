@@ -91,3 +91,11 @@ def test_execute_analytical_query():
     assert "order_status" in data["columns"]
     assert "count" in data["columns"]
     assert data["execution_time_ms"] >= 0
+
+
+def test_query_validation_cannot_be_disabled():
+    response = client.post(
+        "/api/v1/query",
+        json={"query": "DROP TABLE orders", "validate": False},
+    )
+    assert response.status_code == 400

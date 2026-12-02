@@ -6,10 +6,10 @@
 ## 🌟 1. Executive Summary & Project Vision
 
 ### What is this project?
-An enterprise-grade, conversational **Business Intelligence (BI) & Analytics Agent** that translates complex natural language business questions into highly optimized, validated analytical SQL queries, executes them against an analytical data engine (PostgreSQL + DuckDB), self-heals in case of syntax or schema errors, and streams real-time insights paired with dynamic interactive data visualizations (charts, KPI cards, tables) back to the user.
+An educational conversational **Business Intelligence (BI) & Analytics Agent** that translates natural language questions into AST-validated analytical SQL, executes queries through DuckDB and PostgreSQL, retries failed SQL generation, and streams insights with interactive visualizations.
 
 ### Key Goals
-1. **Zero-Hallucination Querying**: Never run unvalidated or destructive queries. Schema grounding and AST parsing enforce strict read-only execution.
+1. **Read-Only Querying**: Validate generated SQL with AST parsing and use a read-only PostgreSQL attachment. These controls reduce risk but do not guarantee zero hallucinations or eliminate all attack classes.
 2. **Self-Healing Reflection Loop**: If a query encounters a database error or returns empty unexpected results, the agent inspects the database engine's error traceback, reflects on its mistakes, and corrects the SQL autonomously.
 3. **Real-Time Streaming Transparency**: Users see the agent think step-by-step in real-time via Server-Sent Events (SSE).
 4. **100% Free & Open-Source Stack ($0)**: Built using standard open-source tools without any paid cloud dependencies.
@@ -104,7 +104,7 @@ sequenceDiagram
 * **Source of Truth**: PostgreSQL running in a Docker container.
 * **Analytical Engine**: Embedded DuckDB inside the FastAPI process.
   * Uses DuckDB's `postgres_scanner` to query PostgreSQL directly in-memory.
-  * Delivers 10x–100x faster aggregations (`SUM`, `AVG`, `GROUP BY`, window functions) than standard row-based PostgreSQL.
+  * Provides an embedded analytical query engine; comparative performance has not yet been measured in this project.
 * **Security Isolation**:
   * A dedicated `bi_readonly` PostgreSQL user granted *only* `SELECT` permissions on schema tables.
 

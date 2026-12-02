@@ -1,10 +1,10 @@
 """DuckDB OLAP Connection Manager with PostgreSQL postgres_scanner integration.
 
-Provides thread-safe in-memory columnar query execution against PostgreSQL
-with zero data duplication and microsecond analytical performance.
+Provides in-memory columnar query execution against PostgreSQL through DuckDB's scanner extension.
 """
 
 import logging
+from pathlib import Path
 import threading
 import time
 from typing import Any, Dict, List, Optional
@@ -47,13 +47,18 @@ class DuckDBManager:
             self._connection = duckdb.connect(
                 database=self.settings.DUCKDB_DATABASE_PATH,
                 read_only=False,
+                config={"extension_directory": str((Path.cwd() / ".duckdb" / "extensions").resolve())},
             )
 
             try:
                 # 1. Install and load PostgreSQL scanner extension
                 logger.info("Loading DuckDB postgres extension...")
-                self._connection.execute("INSTALL postgres;")
-                self._connection.execute("LOAD postgres;")
+                try:
+                    self._connection.execute("LOAD postgres;")
+                except Exception:
+                    # HTTPS avoids redirects and blocked clear-text HTTP in managed networks.
+                    self._connection.execute("INSTALL postgres FROM 'https://extensions.duckdb.org';")
+                    self._connection.execute("LOAD postgres;")
 
                 # 2. Attach PostgreSQL database in READ_ONLY mode
                 attach_sql = (
@@ -89,13 +94,11 @@ class DuckDBManager:
     def execute_query(
         self,
         sql: str,
-        validate: bool = True,
     ) -> Dict[str, Any]:
         """Validate and execute an analytical SQL query against the DuckDB-PostgreSQL engine.
 
         Args:
             sql: The SQL SELECT statement to run.
-            validate: Whether to perform AST validation via sqlglot.
 
         Returns:
             Dict containing:
@@ -105,13 +108,10 @@ class DuckDBManager:
                 - execution_time_ms: query execution latency in milliseconds
                 - sanitized_sql: formatted and validated SQL
         """
-        if validate:
-            validation = validate_sql_query(sql)
-            if not validation.is_valid:
-                raise ValueError(f"SQL validation failed: {validation.error_message}")
-            executable_sql = validation.sanitized_sql or sql
-        else:
-            executable_sql = sql
+        validation = validate_sql_query(sql)
+        if not validation.is_valid:
+            raise ValueError(f"SQL validation failed: {validation.error_message}")
+        executable_sql = validation.sanitized_sql or sql
 
         cursor = self.connection.cursor()
         start_time = time.perf_counter()
@@ -119,7 +119,9 @@ class DuckDBManager:
         try:
             cursor.execute(executable_sql)
             columns = [desc[0] for desc in cursor.description] if cursor.description else []
-            raw_rows = cursor.fetchall()
+            raw_rows = cursor.fetchmany(501)
+            truncated = len(raw_rows) > 500
+            raw_rows = raw_rows[:500]
             execution_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
             rows: List[Dict[str, Any]] = [
@@ -130,6 +132,7 @@ class DuckDBManager:
                 "columns": columns,
                 "rows": rows,
                 "row_count": len(rows),
+                "truncated": truncated,
                 "execution_time_ms": execution_time_ms,
                 "sanitized_sql": executable_sql,
             }
@@ -141,7 +144,6 @@ class DuckDBManager:
         try:
             result = self.execute_query(
                 "SELECT count(*) AS count FROM orders;",
-                validate=True,
             )
             orders_count = result["rows"][0]["count"] if result["rows"] else 0
             return {

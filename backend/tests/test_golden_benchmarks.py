@@ -1,8 +1,14 @@
 """Golden evaluation benchmark suite verifying 10 canonical business questions on the live 99k orders database."""
 
+import os
 import pytest
 from backend.app.core.validator import validate_sql_query
 from backend.app.db.duckdb_client import DuckDBManager
+
+pytestmark = pytest.mark.skipif(
+    os.getenv("FULL_OLIST_TESTS") != "1",
+    reason="Requires the complete locally seeded Olist dataset; CI uses a small fixture.",
+)
 
 BENCHMARK_QUERIES = [
     # 1. GMV & Revenue by Category
@@ -157,7 +163,7 @@ def test_golden_benchmark_query(title: str, sql: str, min_expected_rows: int):
 
     # 2. Execution on DuckDB
     db = DuckDBManager.get_instance()
-    res = db.execute_query(sql, validate=False)
+    res = db.execute_query(sql)
 
     # 3. Assertions
     assert res["row_count"] >= min_expected_rows, (

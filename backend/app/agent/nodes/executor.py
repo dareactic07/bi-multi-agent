@@ -16,13 +16,12 @@ def executor_node(state: AgentState) -> Dict[str, Any]:
     """Execute SQL against DuckDB and record query results or execution traceback."""
     sql = state.get("generated_sql", "")
     reflection_history = list(state.get("reflection_history", []))
-    reflection_count = state.get("reflection_count", 0)
 
     logger.info(f"[Executor] Executing SQL against DuckDB:\n{sql}")
     db = get_duckdb_manager()
 
     try:
-        result = db.execute_query(sql=sql, validate=False)
+        result = db.execute_query(sql=sql)
         return {
             "query_result": result,
             "execution_error": None,
@@ -38,7 +37,6 @@ def executor_node(state: AgentState) -> Dict[str, Any]:
         return {
             "query_result": None,
             "execution_error": error_msg,
-            "reflection_count": reflection_count + 1,
             "reflection_history": reflection_history,
             "current_step": "executor",
             "status_message": f"⚠️ Query execution failed: {str(exc)[:100]}...",

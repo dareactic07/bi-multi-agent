@@ -36,3 +36,5 @@ def test_chat_stream_endpoint():
         assert "event: status" in content or "event: step" in content
         assert "event: final_result" in content
         assert "event: done" in content
+        assert '"generated_sql"' in content
+        assert '"query_result"' in content

@@ -60,6 +60,10 @@ def sql_engineer_node(state: AgentState) -> Dict[str, Any]:
 
     return {
         "generated_sql": sql,
+        "reflection_count": reflection_count + 1,
+        "validation_error": None,
+        "execution_error": None,
+        "query_result": None,
         "current_step": "sql_engineer",
         "status_message": f"📝 Synthesized candidate SQL (Attempt {reflection_count + 1}).",
     }

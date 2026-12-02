@@ -78,6 +78,18 @@ def sql_critic_node(state: AgentState) -> Dict[str, Any]:
             }
 
         final_sql = corrected_sql if (corrected_sql and len(corrected_sql.strip()) > 10) else sanitized_sql
+        final_validation = validate_sql_query(final_sql)
+        if not final_validation.is_valid:
+            error_msg = f"Critic rewrite rejected by AST validator: {final_validation.error_message}"
+            reflection_history.append(error_msg)
+            return {
+                "validation_passed": False,
+                "validation_error": error_msg,
+                "reflection_history": reflection_history,
+                "current_step": "sql_critic",
+                "status_message": error_msg,
+            }
+        final_sql = final_validation.sanitized_sql or final_sql
 
     except Exception as exc:
         logger.info(f"[SQL Critic] Semantic LLM audit skipped ({exc}). Relying on passing AST validation.")

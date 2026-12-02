@@ -12,6 +12,11 @@ __pycache__/
 env/
 venv/
 .venv/
+.uv-cache/
+.uv-python/
+.local/
+.models/
+.duckdb/
 build/
 develop-eggs/
 dist/
@@ -19,6 +24,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+!frontend/src/lib/
+!frontend/src/lib/utils.ts
 lib64/
 parts/
 sdist/
@@ -43,6 +50,7 @@ htmlcov/
 *.sqlite3
 data/raw/
 data/processed/
+data/workspace/
 
 # Node / Frontend
 node_modules/

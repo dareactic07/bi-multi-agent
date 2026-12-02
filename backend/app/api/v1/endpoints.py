@@ -17,10 +17,7 @@ SEMANTIC_LAYER_PATH = Path(__file__).resolve().parent.parent.parent / "core" / "
 class QueryRequest(BaseModel):
     """Payload for analytical SQL query execution."""
 
-    model_config = ConfigDict(populate_by_name=True)
-
     query: str = Field(..., description="SQL SELECT query to execute against the analytical engine.")
-    validate_ast: bool = Field(True, alias="validate", description="Enforce strict AST read-only validation.")
 
 
 class QueryResponse(BaseModel):
@@ -66,7 +63,7 @@ def execute_query(
 ) -> QueryResponse:
     """Execute a sanitized, read-only SQL analytical query against DuckDB."""
     try:
-        result = db.execute_query(sql=request.query, validate=request.validate_ast)
+        result = db.execute_query(sql=request.query)
         return QueryResponse(**result)
     except ValueError as val_err:
         raise HTTPException(

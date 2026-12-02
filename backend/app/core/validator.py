@@ -35,6 +35,12 @@ DISALLOWED_EXPRESSION_TYPES = (
     exp.Rollback,
 )
 
+DISALLOWED_FUNCTIONS = {
+    "read_csv", "read_csv_auto", "read_parquet", "read_json", "read_json_auto",
+    "glob", "httpfs", "postgres_scan", "sqlite_scan", "query", "query_table",
+    "parquet_scan", "csv_scan", "json_scan", "read_blob",
+}
+
 
 class ValidationResult(BaseModel):
     """Result of SQL AST security and structure validation."""
@@ -104,6 +110,14 @@ def validate_sql_query(
             is_valid=False,
             error_message=f"Prohibited statement type: only SELECT queries are permitted (got {type(expression).__name__}).",
         )
+
+    for table_node in expression.find_all(exp.Table):
+        if table_node.db or table_node.catalog:
+            return ValidationResult(is_valid=False, error_message="Qualified schema or catalog references are prohibited.")
+
+    for func in expression.find_all(exp.Func):
+        if func.sql_name().lower() in DISALLOWED_FUNCTIONS:
+            return ValidationResult(is_valid=False, error_message=f"External or table function '{func.sql_name()}' is prohibited.")
 
     # 4. Check for any nested destructive expressions
     for disallowed_type in DISALLOWED_EXPRESSION_TYPES:

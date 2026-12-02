@@ -1,7 +1,7 @@
 """Unit and integration tests for the LangGraph 4-Agent Pod and reflection loop."""
 
 import pytest
-from backend.app.agent.graph import bi_agent_app, route_after_critic, route_after_executor
+from backend.app.agent.graph import bi_agent_app, route_after_critic, route_after_executor, route_after_orchestrator
 from backend.app.agent.nodes.executor import executor_node
 from backend.app.agent.nodes.orchestrator import orchestrator_node
 from backend.app.agent.nodes.sql_critic import sql_critic_node
@@ -31,6 +31,7 @@ def test_sql_engineer_node():
     }
     result = sql_engineer_node(state)
     assert "generated_sql" in result
+    assert result["reflection_count"] == 1
     assert "orders" in result["generated_sql"].lower()
     assert result["current_step"] == "sql_engineer"
 
@@ -80,7 +81,7 @@ def test_executor_node_healing_trigger():
     result = executor_node(state)
     assert result["execution_error"] is not None
     assert result["query_result"] is None
-    assert result["reflection_count"] == 1
+    assert "reflection_count" not in result
     assert len(result["reflection_history"]) == 1
 
 
@@ -96,6 +97,8 @@ def test_graph_conditional_routing():
     # Critic fail at max retries -> storyteller
     fail_max_state: AgentState = {"validation_passed": False, "reflection_count": 3}
     assert route_after_critic(fail_max_state) == "storyteller"
+    assert route_after_orchestrator({"unsupported_reason": "not in data"}) == "storyteller"
+    assert route_after_orchestrator({}) == "sql_engineer"
 
 
 def test_storyteller_node_success():
@@ -152,7 +155,7 @@ def test_self_healing_recovery_cycle():
     # Step 1: Executor fails and logs error
     exec_res = executor_node(state)
     assert exec_res["execution_error"] is not None
-    assert exec_res["reflection_count"] == 1
+    assert "reflection_count" not in exec_res
     assert len(exec_res["reflection_history"]) == 1
 
     # Step 2: Router routes back to sql_engineer
@@ -161,6 +164,7 @@ def test_self_healing_recovery_cycle():
 
     # Step 3: SQL engineer reflects on error and produces valid SQL
     engineer_res = sql_engineer_node(state)
+    assert engineer_res["reflection_count"] == 1
     assert "generated_sql" in engineer_res
     state.update(engineer_res)
 

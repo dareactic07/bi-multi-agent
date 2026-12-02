@@ -31,6 +31,9 @@ const CHART_COLORS = [
   "#f97316", // Orange
 ];
 
+const formatChartLabel = (value: string) =>
+  value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+
 interface AdaptiveChartProps {
   spec: ChartSpec;
 }
@@ -82,6 +85,7 @@ export function AdaptiveChart({ spec }: AdaptiveChartProps) {
               <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.5} />
               <XAxis
                 dataKey={x_axis_key}
+                tickFormatter={formatChartLabel}
                 stroke="#94a3b8"
                 fontSize={11}
                 tickLine={false}
@@ -100,11 +104,12 @@ export function AdaptiveChart({ spec }: AdaptiveChartProps) {
                 }}
                 formatter={(val: any) => [formatValue(val), ""]}
               />
-              <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
+              <Legend formatter={(value) => formatChartLabel(String(value))} wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
               {y_axis_keys.map((key, idx) => (
                 <Bar
                   key={key}
                   dataKey={key}
+                  name={formatChartLabel(key)}
                   fill={CHART_COLORS[idx % CHART_COLORS.length]}
                   radius={[4, 4, 0, 0]}
                 />
@@ -116,6 +121,7 @@ export function AdaptiveChart({ spec }: AdaptiveChartProps) {
               <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.5} />
               <XAxis
                 dataKey={x_axis_key}
+                tickFormatter={formatChartLabel}
                 stroke="#94a3b8"
                 fontSize={11}
                 tickLine={false}
@@ -133,12 +139,13 @@ export function AdaptiveChart({ spec }: AdaptiveChartProps) {
                 }}
                 formatter={(val: any) => [formatValue(val), ""]}
               />
-              <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
+              <Legend formatter={(value) => formatChartLabel(String(value))} wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
               {y_axis_keys.map((key, idx) => (
                 <Line
                   key={key}
                   type="monotone"
                   dataKey={key}
+                  name={formatChartLabel(key)}
                   stroke={CHART_COLORS[idx % CHART_COLORS.length]}
                   strokeWidth={2.5}
                   dot={{ r: 3, fill: CHART_COLORS[idx % CHART_COLORS.length] }}
@@ -149,7 +156,7 @@ export function AdaptiveChart({ spec }: AdaptiveChartProps) {
           chart_type === "area" ? (
             <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 25 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.5} />
-              <XAxis dataKey={x_axis_key} stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <XAxis dataKey={x_axis_key} tickFormatter={formatChartLabel} stroke="#94a3b8" fontSize={11} tickLine={false} />
               <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={formatValue} />
               <Tooltip
                 contentStyle={{
@@ -161,12 +168,13 @@ export function AdaptiveChart({ spec }: AdaptiveChartProps) {
                 }}
                 formatter={(val: any) => [formatValue(val), ""]}
               />
-              <Legend wrapperStyle={{ fontSize: "11px" }} />
+              <Legend formatter={(value) => formatChartLabel(String(value))} wrapperStyle={{ fontSize: "11px" }} />
               {y_axis_keys.map((key, idx) => (
                 <Area
                   key={key}
                   type="monotone"
                   dataKey={key}
+                  name={formatChartLabel(key)}
                   stroke={CHART_COLORS[idx % CHART_COLORS.length]}
                   fill={CHART_COLORS[idx % CHART_COLORS.length]}
                   fillOpacity={0.25}
@@ -187,7 +195,7 @@ export function AdaptiveChart({ spec }: AdaptiveChartProps) {
                 }}
                 formatter={(val: any) => [formatValue(val), ""]}
               />
-              <Legend wrapperStyle={{ fontSize: "11px" }} />
+              <Legend formatter={(value) => formatChartLabel(String(value))} wrapperStyle={{ fontSize: "11px" }} />
               <Pie
                 data={data}
                 dataKey={y_axis_keys[0]}
@@ -195,7 +203,7 @@ export function AdaptiveChart({ spec }: AdaptiveChartProps) {
                 cx="50%"
                 cy="50%"
                 outerRadius={85}
-                label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                label={({ name, percent }) => `${formatChartLabel(String(name))}: ${(percent * 100).toFixed(0)}%`}
                 labelLine={false}
               >
                 {data.map((_, index) => (

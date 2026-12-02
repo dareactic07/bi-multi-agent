@@ -53,3 +53,4 @@ class AgentState(TypedDict, total=False):
     current_step: str
     status_message: str
     is_terminal_error: bool
+    unsupported_reason: Optional[str]

@@ -92,3 +92,13 @@ def test_empty_query():
     result = validate_sql_query("   ")
     assert result.is_valid is False
     assert "Query cannot be empty" in result.error_message
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT * FROM read_csv('secret.csv')",
+    "SELECT * FROM read_parquet('secret.parquet')",
+    "SELECT * FROM information_schema.tables",
+    "SELECT * FROM public.orders",
+])
+def test_reject_external_or_qualified_sources(sql):
+    assert validate_sql_query(sql).is_valid is False

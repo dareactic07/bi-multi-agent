@@ -19,6 +19,8 @@ import { AgentThinkingTimeline } from "@/components/AgentThinkingTimeline";
 import { MetricCardsGrid } from "@/components/MetricCardsGrid";
 import { SQLInspector } from "@/components/SQLInspector";
 import { useAgentChat } from "@/hooks/useAgentChat";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 const SUGGESTED_QUERIES = [
   "What were our top 5 product categories by revenue in 2017?",
@@ -78,6 +80,9 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-3">
+            <a href="/investigate" className="rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/20">
+              Data Investigator
+            </a>
             <span className="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400 sm:inline-flex">
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               Engine Online (99,441 records)
@@ -193,8 +198,24 @@ export default function Home() {
 
                     {/* Main textual answer / insights */}
                     {message.content && (
-                      <div className="prose prose-invert max-w-none text-xs sm:text-sm leading-relaxed space-y-2 whitespace-pre-wrap">
-                        {message.content}
+                      <div className="max-w-none space-y-3 text-sm leading-7 text-slate-200">
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm]}
+                          components={{
+                            h1: ({ children }) => <h1 className="text-xl font-bold tracking-tight text-white">{children}</h1>,
+                            h2: ({ children }) => <h2 className="text-lg font-bold tracking-tight text-white">{children}</h2>,
+                            h3: ({ children }) => <h3 className="text-base font-bold tracking-tight text-white">{children}</h3>,
+                            p: ({ children }) => <p className="text-slate-200">{children}</p>,
+                            ul: ({ children }) => <ul className="list-disc space-y-1 pl-5 marker:text-blue-400">{children}</ul>,
+                            ol: ({ children }) => <ol className="list-decimal space-y-1 pl-5 marker:text-blue-400">{children}</ol>,
+                            li: ({ children }) => <li className="pl-1">{children}</li>,
+                            strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                            blockquote: ({ children }) => <blockquote className="border-l-2 border-blue-400 pl-4 text-slate-300">{children}</blockquote>,
+                            code: ({ children }) => <code className="rounded bg-slate-800 px-1.5 py-0.5 text-blue-200">{children}</code>,
+                          }}
+                        >
+                          {message.content}
+                        </ReactMarkdown>
                       </div>
                     )}
 

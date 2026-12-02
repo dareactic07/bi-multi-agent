@@ -119,7 +119,7 @@ export function SQLInspector({ sql, result }: SQLInspectorProps) {
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs text-slate-400">
-                  Showing top {Math.min(result.rows.length, 50)} of {result.row_count} records
+                  Showing {Math.min(result.rows.length, 50)} of {result.row_count} returned records{result.truncated ? " (result capped at 500; export is truncated)" : ""}
                 </span>
                 <button
                   onClick={handleExportCsv}

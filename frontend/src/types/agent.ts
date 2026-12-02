@@ -13,6 +13,7 @@ export interface QueryResult {
   columns: string[];
   rows: Record<string, any>[];
   row_count: number;
+  truncated?: boolean;
   execution_time_ms: number;
   sanitized_sql: string;
 }

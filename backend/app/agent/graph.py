@@ -47,6 +47,10 @@ def route_after_executor(state: AgentState) -> Literal["storyteller", "sql_engin
     return "storyteller"
 
 
+def route_after_orchestrator(state: AgentState) -> Literal["storyteller", "sql_engineer"]:
+    return "storyteller" if state.get("unsupported_reason") else "sql_engineer"
+
+
 def build_bi_agent_graph() -> StateGraph:
     """Construct and configure the 4-agent LangGraph state machine."""
     workflow = StateGraph(AgentState)
@@ -60,7 +64,10 @@ def build_bi_agent_graph() -> StateGraph:
 
     # 2. Add edges and conditional branches
     workflow.add_edge(START, "orchestrator")
-    workflow.add_edge("orchestrator", "sql_engineer")
+    workflow.add_conditional_edges(
+        "orchestrator", route_after_orchestrator,
+        {"storyteller": "storyteller", "sql_engineer": "sql_engineer"},
+    )
     workflow.add_edge("sql_engineer", "sql_critic")
 
     workflow.add_conditional_edges(

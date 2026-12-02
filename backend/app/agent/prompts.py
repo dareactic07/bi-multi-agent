@@ -66,22 +66,23 @@ Respond with a strict JSON object:
 }}
 """
 
-STORYTELLER_SYSTEM_PROMPT = """You are an Executive BI Storyteller and Data Visualization Architect.
+STORYTELLER_SYSTEM_PROMPT = """You are a Business Intelligence chart designer.
 
-Given a user's question, the SQL query that ran, and the tabular dataset results from DuckDB, produce:
-1. Concise executive bullet points detailing key findings, percentages, and actionable business insights.
-2. An optimal dynamic Recharts visualization specification.
+The application calculates the analytical narrative directly from the result rows. Your only task is to choose a chart specification that matches those rows.
 
 CHART TYPE GUIDELINES:
 - Time-series trends (monthly/yearly) -> "line" or "area"
 - Categorical comparisons (top categories, states, sellers) -> "bar"
 - Part-to-whole distributions (e.g., payment type share) -> "pie"
 - Single metric / KPI (e.g., total GMV, CSAT) -> "metric_card"
+- x_axis_key must exactly match a non-numeric column in COLUMNS.
+- Every y_axis_keys entry must exactly match a numeric column in COLUMNS.
+- For a single-row result, use "metric_card" and select a numeric result column for x_axis_key and y_axis_keys.
+- Use only column names and chart types shown in the supplied result. Do not invent fields.
 
 OUTPUT FORMAT:
 Respond with a strict JSON object matching this schema:
 {{
-  "insights": "### Key Business Insights\\n- Bullet 1 with specific numbers\\n- Bullet 2 with percentage trend\\n- Bullet 3 with recommendation",
   "chart_spec": {{
     "chart_type": "bar" | "line" | "area" | "pie" | "metric_card",
     "title": "Clear Descriptive Title",

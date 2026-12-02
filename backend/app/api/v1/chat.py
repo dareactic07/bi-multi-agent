@@ -82,6 +82,8 @@ async def sse_event_generator(query: str, request: Request) -> AsyncGenerator[Di
         }
 
         # Stream node-by-node updates from LangGraph
+        final_sql: Optional[str] = None
+        final_query_result: Optional[Dict[str, Any]] = None
         for chunk in bi_agent_app.stream(initial_state):
             # chunk is a dict of {node_name: updated_state_fields}
             for node_name, updates in chunk.items():
@@ -90,6 +92,10 @@ async def sse_event_generator(query: str, request: Request) -> AsyncGenerator[Di
                     return
 
                 status_msg = updates.get("status_message", f"Completed step: {node_name}")
+                if updates.get("generated_sql"):
+                    final_sql = updates["generated_sql"]
+                if updates.get("query_result"):
+                    final_query_result = updates["query_result"]
                 yield {
                     "event": "step",
                     "data": json.dumps({
@@ -107,8 +113,10 @@ async def sse_event_generator(query: str, request: Request) -> AsyncGenerator[Di
                         "data": json.dumps({
                             "insights": updates.get("insights"),
                             "chart_spec": updates.get("chart_spec"),
+                            "generated_sql": final_sql,
+                            "query_result": final_query_result,
                             "is_terminal_error": updates.get("is_terminal_error", False),
-                        }),
+                        }, default=str),
                     }
 
         yield {

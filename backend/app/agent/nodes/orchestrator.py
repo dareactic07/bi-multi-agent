@@ -76,6 +76,24 @@ def orchestrator_node(state: AgentState) -> Dict[str, Any]:
     user_query = state.get("user_query", "")
     logger.info(f"[Orchestrator] Processing query: {user_query}")
 
+    unsupported_domains = {
+        "profit": "The dataset has sales and freight values but no cost data, so profit cannot be calculated.",
+        "inventory": "The dataset has no inventory or stock snapshots.",
+        "advertising": "The dataset has no advertising spend or campaign attribution data.",
+        "campaign conversion": "The dataset has no campaign or website conversion events.",
+        "churn prediction": "The dataset has no future behavior labels for churn prediction.",
+        "will churn": "The dataset has no future behavior labels for churn prediction.",
+        "future purchases": "The dataset contains historical transactions only and cannot establish future customer lifetime value.",
+    }
+    lowered_query = user_query.lower()
+    unsupported_reason = next((reason for phrase, reason in unsupported_domains.items() if phrase in lowered_query), None)
+    if unsupported_reason:
+        return {
+            "unsupported_reason": unsupported_reason,
+            "relevant_tables": [], "relevant_metrics": [], "pruned_schema_context": "",
+            "current_step": "orchestrator", "status_message": "The requested metric is outside the available dataset.",
+        }
+
     semantic_dict = get_semantic_layer_raw()
     system_prompt = ORCHESTRATOR_SYSTEM_PROMPT.format(
         semantic_dictionary=yaml.dump(semantic_dict, sort_keys=False)
